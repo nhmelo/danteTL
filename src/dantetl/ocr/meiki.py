@@ -20,6 +20,7 @@ from dantetl.i18n import tr
 from dantetl.ocr.crop_recovery import recovery_preserves_lines, split_glyphs
 from dantetl.ocr.edge_icons import trim_edge_icons
 from dantetl.ocr.key_prompts import trim_key_prompts
+from dantetl.ocr.line_memory import Box, LineMemory, RememberedLine
 from dantetl.ocr.models import local_model_paths
 from dantetl.ocr.read_memory import ReadMemory
 from dantetl.ocr.scan_plan import ScanCosts
@@ -48,6 +49,7 @@ class _LocalMeiki(MeikiOCR):
         self.max_batch_size = 4
         self.detected: list[dict[str, Any]] = []
         self.unsure: tuple[Unsure, ...] = ()
+        self.lines = LineMemory()
 
     def _run_recognition_inference(self, batch_tensor: Any, is_vertical: bool) -> Any:
         # CUDA/cuDNN on the verified runtime replans when the recognition batch
@@ -75,6 +77,45 @@ class _LocalMeiki(MeikiOCR):
             for box, score in zip(boxes[0][mask][:128], scores[0][mask][:128], strict=True)
         )
         return super()._postprocess_detection_results(raw_outputs, image, conf_threshold)
+
+    def run_ocr(
+        self,
+        image: Any,
+        det_threshold: float = 0.5,
+        rec_threshold: float = 0.1,
+        punct_conf_factor: float = 1.0,
+    ) -> list[dict[str, Any]]:
+        """Meiki's pipeline, reading only lines whose pixels changed since the last pass."""
+        boxes = self.run_detection(image, det_threshold)
+        if not boxes:
+            return []
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+        results: list[dict[str, Any]] = [
+            {"text": "", "chars": [], "is_vertical": False} for _ in boxes
+        ]
+        recalled: list[RememberedLine] = []
+        horizontal: list[int] = []
+        vertical: list[int] = []
+        for index, detected in enumerate(boxes):
+            x1, y1, x2, y2 = box = _box(detected["bbox"])
+            if x2 <= x1 or y2 <= y1:
+                continue
+            line = self.lines.recall(gray, box)
+            if line is not None:
+                # The remembered box keeps the reading's character boxes in place.
+                detected["bbox"] = list(line.box)
+                results[index] = _copied(line.reading)
+                recalled.append(line)
+            else:
+                (vertical if y2 - y1 > x2 - x1 else horizontal).append(index)
+        for indices, is_vertical in ((horizontal, False), (vertical, True)):
+            if indices:
+                self._process_recognition_pipeline(
+                    image, boxes, indices, results, rec_threshold, punct_conf_factor, is_vertical
+                )
+        read = [(_box(boxes[i]["bbox"]), _copied(results[i])) for i in (*horizontal, *vertical)]
+        self.lines.keep(gray, read, recalled)
+        return results
 
     def run_detection(self, image: Any, conf_threshold: float = 0.5) -> list[dict[str, Any]]:
         # Public run_ocr omits line bounds, including detections with no recognized chars.
@@ -118,6 +159,19 @@ def _verify_directml(sessions: list[Any], paths: tuple[Path, ...], threads: int)
             raise RuntimeError(
                 tr("DirectML model accuracy check failed; CPU OCR is required on this setup.")
             )
+
+
+def _box(values: Any) -> Box:
+    x1, y1, x2, y2 = (int(v) for v in values)
+    return x1, y1, x2, y2
+
+
+def _copied(reading: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "text": reading.get("text", ""),
+        "chars": [dict(char) for char in reading.get("chars", ())],
+        "is_vertical": bool(reading.get("is_vertical", False)),
+    }
 
 
 def clipped_box(
