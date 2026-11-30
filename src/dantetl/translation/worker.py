@@ -300,10 +300,8 @@ class TranslationSession:
                 last_inference_ms=self._metrics.last_inference_ms,
                 backend_generation=self._backend_generation,
                 rejected=rejected,
-                cached_candidates=tuple(
-                    answer.translation
-                    for answer in self._requests.first_answers.values()
-                    if answer.cache_key is None
+                first_answers=tuple(
+                    answer.translation for answer in self._requests.first_answers.values()
                 ),
                 cancelled_obsolete=self._metrics.cancelled_obsolete,
             )

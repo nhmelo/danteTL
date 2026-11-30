@@ -1,5 +1,7 @@
 """Bound first-reading work to one exact group per live set of lines."""
 
+import unicodedata
+
 from dantetl.ocr.tracking import TextActivity
 from dantetl.translation.grouping import TextBlock
 from dantetl.translation.values import TranslationRequest
@@ -46,26 +48,28 @@ class FirstReadings:
         return tuple(candidates)
 
 
-def can_preview_cached(block: TextBlock) -> bool:
+def can_preview_first(block: TextBlock) -> bool:
+    """Whether a ready answer for a confident first reading may paint before confirmation.
+
+    Any may, cached or newly inferred, except a lone glyph, which may be the first of a
+    reveal, and dialogue, which a typewriter may still be revealing although its first
+    reading looks complete. Dialogue that reads as an item, heading, counter or stat
+    description is not revealed that way. Growth, an edit or visual loss withdraws a preview.
+    """
     text, language = block.text, block.language
-    if text.endswith((*language.commas, ":", "：")):
+    if text in language.standalone_menu_labels:
+        return True
+    if sum(unicodedata.category(c)[0] in "LN" for c in unicodedata.normalize("NFKC", text)) <= 1:
         return False
-    if (
+    if not block.dialogue:
+        return True
+    return (
         language.starts_item(text)
         or language.section_heading(text)
         or language.is_status_counter(text)
-    ):
-        return True
-    if (
-        len(block.lines) > 1
-        and ("%" in text or "％" in text)
-        and language.explicit_sentence_end(text)
-    ):
-        return True
-    return (
-        len(block.lines) == 1
-        and not block.dialogue
-        and (text in language.standalone_menu_labels or 2 <= len(text) < 10)
-        and not language.has_speaker_punctuation(text)
-        and not language.quote_start.match(text)
+        or (
+            len(block.lines) > 1
+            and ("%" in text or "％" in text)
+            and language.explicit_sentence_end(text)
+        )
     )

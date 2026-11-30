@@ -15,13 +15,16 @@ from dantetl.ocr.values import OcrResult, TextCharacter, TextRegion
 from dantetl.translation.backend import RequestRejected
 from dantetl.translation.cache import TranslationCache, translation_key
 from dantetl.translation.dialogue.context import DialogueTurn
+from dantetl.translation.first_reading import can_preview_first
 from dantetl.translation.grouping import DialogueGrouper, TextBlock
 from dantetl.translation.values import TranslationRequest, TranslationState
 from dantetl.translation.worker import TranslationSession
 
 
 @pytest.mark.parametrize("confirm", [False, True])
-def test_first_read_miss_is_private_until_the_exact_request_is_confirmed(tmp_path, confirm):
+def test_first_read_miss_previews_but_persists_only_once_the_exact_request_is_confirmed(
+    tmp_path, confirm
+):
     path = tmp_path / "cache"
     backend = Backend()
     session = TranslationSession(lambda: backend, path)
@@ -34,7 +37,8 @@ def test_first_read_miss_is_private_until_the_exact_request_is_confirmed(tmp_pat
         for _ in range(3):
             session.update((), retain=(block,), candidates=(block,))
             snapshot = session.snapshot()
-            assert not snapshot.results and not snapshot.cached_candidates
+            assert not snapshot.results
+            assert [a.request for a in snapshot.first_answers] == [expected]
         if confirm:
             session.update((block,), retain=(block,))
             until(lambda: tuple(t.request for t in session.snapshot().results) == (expected,))
@@ -67,7 +71,8 @@ def test_confirmed_label_gets_next_slot_and_withdrawn_first_read_is_discarded(tm
         until(lambda: len(backend.calls) == 3 and session.snapshot().processing_since is None)
         assert backend.calls == [(first.text,), (ready.text,), (later.text,)]
         assert [t.request.source for t in session.snapshot().results] == [ready.text]
-        assert not session.snapshot().cached_candidates
+        # The withdrawn first reading is discarded; the live one waits as a preview.
+        assert [a.request.source for a in session.snapshot().first_answers] == [later.text]
     finally:
         backend.release.set()
         session.request_stop()
@@ -974,7 +979,7 @@ def test_stop_releases_every_request_and_answer(tmp_path) -> None:
     session.request_stop()
     stopped = session.snapshot()
     assert stopped.results == () and stopped.pending == 0
-    assert stopped.rejected == () and stopped.cached_candidates == ()
+    assert stopped.rejected == () and stopped.first_answers == ()
     until(lambda: session.finished)
     assert backend.closed
 
@@ -1087,3 +1092,19 @@ def test_desired_work_and_batch_size_are_bounded(tmp_path) -> None:
     finally:
         backend.release.set()
         stop(session)
+
+
+def test_first_answers_preview_for_any_words_but_a_lone_glyph_or_revealing_dialogue():
+    box = Rect(40, 400, 460, 30)
+    assert can_preview_first(TextBlock((track("食事をとりに向かっています……"),)))
+    assert can_preview_first(TextBlock((track("新しい冒険がここから始まりますが、"),)))
+    assert not can_preview_first(TextBlock((track("あ"),)))
+    assert not can_preview_first(TextBlock((track("……"),)))
+    dialogue = TextBlock(
+        (
+            TextTrack(1, "新しい冒険がここから始まります。", box),
+            TextTrack(2, "その前に旅の準備をしてください。", replace(box, y=440)),
+        ),
+        dialogue=True,
+    )
+    assert not can_preview_first(dialogue)

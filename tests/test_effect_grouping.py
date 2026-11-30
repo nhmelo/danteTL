@@ -137,7 +137,7 @@ def test_first_cache_preview_uses_the_complete_equipment_description():
     backend = Mock()
     for hits, expected in [((partial,), ()), ((partial, complete), (complete,))]:
         backend.snapshot.return_value = TranslationSnapshot(
-            TranslationState.READY, cached_candidates=hits
+            TranslationState.READY, first_answers=hits
         )
         english = replay.live.publish(
             backend, scene.requests, scene.blocks, candidates=scene.candidates

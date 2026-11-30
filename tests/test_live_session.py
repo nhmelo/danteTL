@@ -43,7 +43,7 @@ def test_first_cached_label_withdraws_on_visual_growth_before_ocr_reads_the_suff
     hit = TranslatedText(TranslationRequest.from_block(label), "Settings")
     backend = Mock()
     backend.snapshot.return_value = TranslationSnapshot(
-        TranslationState.READY, cached_candidates=(hit,)
+        TranslationState.READY, first_answers=(hit,)
     )
 
     def paint(scene):
@@ -691,3 +691,25 @@ def test_icon_proven_labels_replace_a_retained_merged_line_over_unchanged_pixels
     else:
         # Detector fragments of an unchanged line stay suppressed beside the full line.
         assert texts[-1] == ["クエストチーム記録"]
+
+
+def test_a_long_floating_label_paints_its_first_answer_and_a_lone_glyph_waits():
+    replay = Replay()
+    rows = (
+        TextRegion("食事をとりに向かっています……", Rect(40, 40, 330, 27), line_confidence=0.99),
+        TextRegion("あ", Rect(600, 600, 30, 30), line_confidence=0.99),
+    )
+    scene = replay.observe(frame(1), rows, settle=0)
+    assert not scene.requests
+    answers = tuple(
+        TranslatedText(TranslationRequest.from_block(b), "English " + b.text)
+        for b in scene.candidates
+    )
+    backend = Mock()
+    backend.snapshot.return_value = TranslationSnapshot(
+        TranslationState.READY, first_answers=answers
+    )
+    painted = replay.live.publish(
+        backend, scene.requests, scene.blocks, candidates=scene.candidates
+    )
+    assert [t.request.source for t in painted.translations] == [rows[0].text]

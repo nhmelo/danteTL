@@ -551,11 +551,11 @@ def test_replies_without_words_release_prior_english_and_paint_nothing():
     assert store.update((block,), (words,))[0].translation == words
 
 
-def test_cached_previews_need_words():
+def test_first_previews_need_words():
     store = EnglishPresentation()
     counter = TextBlock((TextTrack(1, "所持金:120/999", BOX),))
     request = TranslationRequest.from_block(counter)
     words = TranslatedText(request, "Money: 120/999")
-    assert store.cached_previews((counter,), (words,), frozenset(), ())
+    assert store.first_previews((counter,), (words,), frozenset(), ())
     bare = TranslatedText(request, "120/999")
-    assert not store.cached_previews((counter,), (bare,), frozenset(), ())
+    assert not store.first_previews((counter,), (bare,), frozenset(), ())

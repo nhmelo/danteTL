@@ -233,10 +233,10 @@ class RoutedTranslationSession:
             load_ms=max((s.load_ms for s in snapshots), default=0),
             last_inference_ms=max((s.last_inference_ms for s in snapshots), default=0),
             backend_generation=self._generation,
-            cached_candidates=tuple(
+            first_answers=tuple(
                 hit
                 for remote, snapshot in lanes.items()
-                for hit in snapshot.cached_candidates
+                for hit in snapshot.first_answers
                 if self._routes.get(hit.request) == remote
             ),
             routed_requests=frozenset(

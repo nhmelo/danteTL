@@ -518,10 +518,10 @@ class LiveSession:
         ):
             menus = self._presentation.menu_previews(state.matching_menus, retained)
             published += menus
-        if snapshot.cached_candidates:
-            published += self._presentation.cached_previews(
+        if snapshot.first_answers:
+            published += self._presentation.first_previews(
                 candidates + requests,
-                snapshot.cached_candidates,
+                snapshot.first_answers,
                 state.hidden | state.cleared,
                 menus,
             )

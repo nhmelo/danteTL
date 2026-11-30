@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from dantetl.ocr.observation import TextTrack
 from dantetl.ocr.regions import intersects
 from dantetl.ocr.visual_values import MenuSample
-from dantetl.translation.first_reading import can_preview_cached
+from dantetl.translation.first_reading import can_preview_first
 from dantetl.translation.grouping import TextBlock
 from dantetl.translation.values import TranslatedText, TranslationRequest
 
@@ -108,7 +108,7 @@ class EnglishPresentation:
             )
         return tuple(previews)
 
-    def cached_previews(
+    def first_previews(
         self,
         blocks: tuple[TextBlock, ...],
         hits: tuple[TranslatedText, ...],
@@ -123,7 +123,7 @@ class EnglishPresentation:
             for block in blocks
             if (answer := answers.get(TranslationRequest.from_block(block))) is not None
             and answer.has_words
-            and can_preview_cached(block)
+            and can_preview_first(block)
             and not any(t in hidden or t.track_id in self._concealed for t in block.lines)
             and not any(intersects(block.bounds, bounds) for bounds in occupied)
         )

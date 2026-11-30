@@ -486,14 +486,16 @@ continuation. This accommodates OCR that reads a terminal period as a comma. Unp
 normal quiet-period fallback.
 
 While a new block awaits confirmation, a confident first reading of every member can enter
-the assigned worker's cache lookup. Exact cached labels, counters and descriptions with item or stat cues
-can paint temporarily. Each preview follows the current group and yields to established English.
-On a miss an idle in-process translator can start one candidate at a time. Confirmed work gets
-the next available call. Cloud and Ollama wait for confirmation before sending any text.
-Growth, a pending edit, visual loss or changed group membership withdraws the candidate for
-those live lines. Inferred first answers stay private until confirmation of the same request,
-route, languages and dialogue context. Only then can they paint, enter history or persist in
-the translation cache. Scene and backend invalidation discard outstanding candidates.
+the assigned worker's cache lookup. On a miss an idle in-process translator can start one
+candidate at a time. Confirmed work gets the next available call. Cloud and Ollama wait for
+confirmation before sending any text. A first answer, cached or newly inferred, paints
+temporarily (`can_preview_first`) unless its text has at most one letter or digit (perhaps the
+first glyph of a reveal) or it is dialogue a typewriter may still be revealing; dialogue reading
+as an item, heading, counter or stat description may paint. Each preview follows the current
+group and yields to established English. Growth, a pending edit, visual loss or changed group
+membership withdraws the candidate for those live lines. An inferred first answer enters history
+or persists in the translation cache only after confirmation of the same request, route,
+languages and dialogue context. Scene and backend invalidation discard outstanding candidates.
 Changing the source clears dialogue history, translation demand, tracks and visual evidence.
 If the same recognizer and device can serve the new language, capture and OCR continue on their
 existing workers with a new evidence generation. Both pickers ask for confirmation when active

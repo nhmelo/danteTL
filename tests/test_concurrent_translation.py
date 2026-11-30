@@ -69,7 +69,7 @@ def test_cache_only_miss_can_be_promoted_with_identical_remote_source_and_contex
     session.start()
     try:
         session.update((), retain=(cached, missing), candidates=(cached, missing))
-        until(lambda: bool(session.snapshot().cached_candidates))
+        until(lambda: bool(session.snapshot().first_answers))
         assert not backend.calls and not session.snapshot().results
         session.update((missing,), retain=(cached, missing), candidates=(cached,))
         until(lambda: len(backend.calls) == 1)
@@ -79,7 +79,7 @@ def test_cache_only_miss_can_be_promoted_with_identical_remote_source_and_contex
         assert [r.request.source for r in session.snapshot().results] == [missing.text]
         session.update((cached, missing), retain=(cached, missing))
         assert {r.request.source for r in session.snapshot().results} == {cached.text, missing.text}
-        assert not session.snapshot().cached_candidates and len(backend.calls) == 1
+        assert not session.snapshot().first_answers and len(backend.calls) == 1
     finally:
         stop(session)
 
