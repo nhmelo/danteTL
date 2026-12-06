@@ -26,6 +26,7 @@ TARGET_LANGUAGES = {
         TargetLanguage("ja", mark("Japanese")),
         TargetLanguage("ko", mark("Korean")),
         TargetLanguage("ar", mark("Modern Standard Arabic")),
+        TargetLanguage("pl", mark("Polish")),
         TargetLanguage("pt-BR", mark("Portuguese (Brazil)")),
         TargetLanguage("pt-PT", mark("Portuguese (Portugal)")),
         TargetLanguage("ru", mark("Russian")),

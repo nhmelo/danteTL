@@ -82,6 +82,8 @@ def test_bundled_language_translates_controls_and_preserves_language_ids(app, co
         assert source.currentData() == "ja" and output.currentData() == "pt-BR"
         assert source.accessibleName() == tr("Game text language") != "Game text language"
         assert output.currentText() == tr("Portuguese (Brazil)") != "Portuguese (Brazil)"
+        output.set_language("pl")
+        assert output.currentData() == "pl" and output.currentText() == tr("Polish")
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel)
         assert buttons.button(QDialogButtonBox.StandardButton.Cancel).text() != "Cancel"
         assert (source.layoutDirection() == Qt.LayoutDirection.RightToLeft) == (code == "ar")

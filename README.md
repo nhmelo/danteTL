@@ -1,8 +1,8 @@
 # <img src="engineering/assets/dantetl.png" width="40" height="40" align="absmiddle" alt=""> DanteTL
 
 DanteTL translates on-screen game text in a click-through Windows overlay. It reads Japanese
-and 34 Latin-script languages on your PC. Choose from 19 output languages, depending on your
-translator.
+and 34 Latin-script languages on your PC. Depending on your translator, you can choose from
+20 output languages, including Polish.
 
 ![English translations over the menu labels and profile text on Saber's character screen in Honkai: Star Rail](engineering/assets/hsr_dantetl.png)
 
