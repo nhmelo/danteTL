@@ -34,6 +34,20 @@ def test_one_changed_glyph_or_a_moved_box_is_read_again() -> None:
     assert memory.recall(scene(), (BOX[0] + 8, *BOX[1:])) is None
 
 
+def test_small_punctuation_or_color_changes_in_the_jitter_margin_are_read_again() -> None:
+    memory = LineMemory()
+    before = cv2.cvtColor(scene(), cv2.COLOR_GRAY2BGR)
+    memory.keep(before, [(BOX, READING)], [])
+    decimal = before.copy()
+    decimal[115:118, 320:323] = 230
+    assert memory.recall(decimal, BOX) is None
+
+    # This ink has the same grayscale value as the background, just outside the original box.
+    colored = before.copy()
+    colored[110:118, BOX[2]] = (0, 0, 134)
+    assert memory.recall(colored, (*BOX[:2], BOX[2] + 1, BOX[3])) is None
+
+
 def test_slow_change_adds_up_against_the_pixels_that_were_read() -> None:
     memory = LineMemory()
     first = scene()

@@ -88,8 +88,8 @@ class _LocalMeiki(MeikiOCR):
         """Meiki's pipeline, reading only lines whose pixels changed since the last pass."""
         boxes = self.run_detection(image, det_threshold)
         if not boxes:
+            self.lines.keep(image, [], [])
             return []
-        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
         results: list[dict[str, Any]] = [
             {"text": "", "chars": [], "is_vertical": False} for _ in boxes
         ]
@@ -100,7 +100,7 @@ class _LocalMeiki(MeikiOCR):
             x1, y1, x2, y2 = box = _box(detected["bbox"])
             if x2 <= x1 or y2 <= y1:
                 continue
-            line = self.lines.recall(gray, box)
+            line = self.lines.recall(image, box)
             if line is not None:
                 # The remembered box keeps the reading's character boxes in place.
                 detected["bbox"] = list(line.box)
@@ -114,7 +114,7 @@ class _LocalMeiki(MeikiOCR):
                     image, boxes, indices, results, rec_threshold, punct_conf_factor, is_vertical
                 )
         read = [(_box(boxes[i]["bbox"]), _copied(results[i])) for i in (*horizontal, *vertical)]
-        self.lines.keep(gray, read, recalled)
+        self.lines.keep(image, read, recalled)
         return results
 
     def run_detection(self, image: Any, conf_threshold: float = 0.5) -> list[dict[str, Any]]:

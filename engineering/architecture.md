@@ -349,10 +349,11 @@ Edge-icon and wide-line re-reads are remembered by their box's exact pixels (a b
 recognizer), so a static screen is not re-read on every scan.
 Reading detected lines is most of a full scan (about 5 ms per line on CUDA, against about 30 ms for
 detection), and the same HUD lines are found on every pass. `LineMemory` keeps the previous scan's
-lines per scanned image size. A detected box within 2 px of a remembered one whose pixels differ
-by at most 6 grey levels averaged over every glyph-sized cell reuses that reading and box; any
-changed glyph exceeds that and is read again. A recalled line keeps the pixels it was read from,
-so slow change (text fading in) adds up until it is read again.
+lines per scanned image size. A detected box can jitter by 2 px and reuse a reading in the same
+orientation. Every color channel in the box and its jitter margin must stay within capture noise
+of the pixels used for recognition. This preserves small punctuation and colored text changes.
+A recalled line keeps its original pixels so gradual changes accumulate. An empty detection pass
+expires the readings for that image size.
 
 When a 4K frame or a large crop is shrunk for Meiki's fixed detector input, small labels can
 score just under acceptance (`unsure_lines`). Their boxes are often split or cut inside a word.
